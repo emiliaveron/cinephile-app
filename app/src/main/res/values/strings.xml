@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Cinephile Project</string>
+    <string name="search">Search</string>
+    <string name="details">Details</string>
+    <string name="watchlists">Watchlists</string>
+    <string name="quiz">Quiz</string>
+    <string name="recommendations">Recommendations</string>
+</resources>

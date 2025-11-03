@@ -1,0 +1,61 @@
+package com.example.cinephileproject.ui.details
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
+import coil.load
+import com.example.cinephileproject.R
+import com.example.cinephileproject.data.Repository
+import com.example.cinephileproject.di.NetworkModule
+import kotlinx.coroutines.launch
+import android.widget.ImageView
+import android.widget.TextView
+import com.google.android.material.button.MaterialButton
+
+class DetailsFragment : Fragment() {
+
+    private val vm: DetailsViewModel by viewModels(factoryProducer = {
+        val apiKey = System.getenv("TMDB_API_KEY") ?: "34d308c7022783eeaf3b21097d60a575"
+        val api = NetworkModule.tmdbClient(requireContext(), apiKey)
+        val repo = Repository.build(requireContext(), api)
+        object : androidx.lifecycle.ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                DetailsViewModel(repo) as T
+        }
+    })
+
+    override fun onCreateView(inflater: LayoutInflater, c: ViewGroup?, s: Bundle?): View =
+        inflater.inflate(R.layout.fragment_details, c, false)
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val movieId = requireArguments().getLong("movieId")
+
+        val poster = view.findViewById<ImageView>(R.id.detailsPoster)
+        val title  = view.findViewById<TextView>(R.id.detailsTitle)
+        val info   = view.findViewById<TextView>(R.id.detailsInfo)
+        val favBtn = view.findViewById<MaterialButton>(R.id.favoriteBtn)
+        val wlBtn  = view.findViewById<MaterialButton>(R.id.watchlistBtn)
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val details = vm.loadDetails(movieId)
+            val credits = vm.loadCredits(movieId)
+            val director = credits.crew.firstOrNull { it.job == "Director" }?.name ?: "—"
+
+            poster.load("https://image.tmdb.org/t/p/w500${details.posterPath ?: ""}")
+            title.text = details.title
+            info.text  = "Director: $director\nRelease: ${details.releaseDate ?: "—"}\n\n${details.overview ?: ""}"
+        }
+
+        favBtn.setOnClickListener {
+            viewLifecycleOwner.lifecycleScope.launch { vm.toggleFavorite(movieId) }
+        }
+        wlBtn.setOnClickListener {
+            viewLifecycleOwner.lifecycleScope.launch { vm.addToCurrentWatchlist(movieId) }
+        }
+    }
+}

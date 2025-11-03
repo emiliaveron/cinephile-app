@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:padding="8dp">
+    <ImageView android:id="@+id/poster" android:layout_width="80dp" android:layout_height="120dp"/>
+    <TextView android:id="@+id/title" android:layout_toRightOf="@id/poster" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp"/>
+    <ImageButton android:id="@+id/btnDelete" android:src="@android:drawable/ic_menu_delete"
+        android:layout_alignParentRight="true" android:contentDescription="Delete"
+        android:layout_width="40dp" android:layout_height="40dp"/>
+</RelativeLayout>

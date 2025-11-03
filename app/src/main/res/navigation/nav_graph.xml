@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/searchFragment">
+
+    <!-- Search (bottom tab) -->
+    <fragment
+        android:id="@+id/searchFragment"
+        android:name="com.example.cinephileproject.ui.search.SearchFragment"
+        android:label="Search">
+        <action
+            android:id="@+id/action_search_to_details"
+            app:destination="@id/detailsFragment" />
+    </fragment>
+
+    <!-- Watchlists (bottom tab) -->
+    <fragment
+        android:id="@+id/watchlistsFragment"
+        android:name="com.example.cinephileproject.ui.watchlist.WatchlistsFragment"
+        android:label="Watchlists" />
+
+    <!-- Quiz List (bottom tab) -->
+    <fragment
+        android:id="@+id/quizListFragment"
+        android:name="com.example.cinephileproject.ui.quiz.QuizListFragment"
+        android:label="Quiz" />
+
+    <!-- Recommendations (bottom tab) -->
+    <fragment
+        android:id="@+id/recommendationsFragment"
+        android:name="com.example.cinephileproject.ui.recommend.RecommendationsFragment"
+        android:label="Recommendations" />
+
+    <!-- Details (navigated from Search) -->
+    <fragment
+        android:id="@+id/detailsFragment"
+        android:name="com.example.cinephileproject.ui.details.DetailsFragment"
+        android:label="Details">
+        <argument android:name="movieId" app:argType="long" />
+    </fragment>
+</navigation>
