@@ -13,47 +13,75 @@ import com.example.cinephileproject.R
 import com.example.cinephileproject.domain.Question
 import com.example.cinephileproject.domain.Quiz
 
-class QuizPlayFragment: Fragment(){
+class QuizPlayFragment : Fragment() {
     private var quiz: Quiz? = null
     private var index = 0
     private var score = 0
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? =
-        inflater.inflate(R.layout.fragment_quiz_play, container, false)
+    // Inflate the fragment's layout
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View? = inflater.inflate(R.layout.fragment_quiz_play, container, false)
 
+    // Once the view is created, retrieve the quiz and set up UI
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        // TODO: load quiz via arguments/VM
+        super.onViewCreated(view, savedInstanceState)
+
+        // Retrieve the Parcelable quiz object passed from QuizListFragment
+        quiz = arguments?.getParcelable("quiz")  // Retrieve the Quiz object from arguments
+        render(view)
+
+        // Handle the Submit button click
         view.findViewById<Button>(R.id.btnSubmit).setOnClickListener {
-            val q = currentQuestion() ?: return@setOnClickListener
+            val currentQuestion = currentQuestion() ?: return@setOnClickListener
             val rg = view.findViewById<RadioGroup>(R.id.options)
-            val selected = rg.checkedRadioButtonId
-            if (selected != -1) {
-                val idx = rg.indexOfChild(view.findViewById(selected))
-                if (idx == q.correctIndex) score++
-                index++
-                render()
+            val selectedRadioButtonId = rg.checkedRadioButtonId
+
+            if (selectedRadioButtonId != -1) {
+                val selectedRadioButton = view.findViewById<RadioButton>(selectedRadioButtonId)
+                val selectedOptionIndex = rg.indexOfChild(selectedRadioButton)
+
+                // Check if the selected answer is correct
+                if (selectedOptionIndex == currentQuestion.correctIndex) {
+                    score++
+                }
+                index++  // Move to the next question
+                render(view)  // Re-render the UI with the next question
             }
         }
-        render()
     }
 
-    private fun currentQuestion(): Question? = quiz?.questions?.getOrNull(index)
+    // Get the current question based on the index
+    private fun currentQuestion(): Question? {
+        return quiz?.questions?.getOrNull(index)  // Get the current question from the quiz
+    }
 
-    private fun render(){
-        val v = view ?: return
-        val q = currentQuestion()
-        v.findViewById<TextView>(R.id.scoreText).text = "Score: $score/${quiz?.questions?.size ?: 0}"
-        if (q == null) {
-            v.findViewById<TextView>(R.id.questionText).text = "Finished!"
-            v.findViewById<RadioGroup>(R.id.options).removeAllViews()
+    // Render the question and options dynamically
+    private fun render(view: View) {
+        val question = currentQuestion()
+        val scoreText = view.findViewById<TextView>(R.id.scoreText)
+        val questionText = view.findViewById<TextView>(R.id.questionText)
+        val radioGroup = view.findViewById<RadioGroup>(R.id.options)
+
+        scoreText.text = "Score: $score/${quiz?.questions?.size ?: 0}"
+
+        // If no more questions, show the "Finished" message
+        if (question == null) {
+            questionText.text = "Quiz Finished!"
+            radioGroup.removeAllViews()
             return
         }
-        v.findViewById<TextView>(R.id.questionText).text = q.prompt
-        val rg = v.findViewById<RadioGroup>(R.id.options)
-        rg.removeAllViews()
-        q.options.forEach { opt ->
-            val rb = RadioButton(requireContext()); rb.text = opt; rb.id = View.generateViewId()
-            rg.addView(rb)
+
+        questionText.text = question.prompt
+        radioGroup.removeAllViews()  // Clear previous options
+
+        // Add the answer options as RadioButtons dynamically
+        question.options.forEach { option ->
+            val radioButton = RadioButton(requireContext()).apply {
+                text = option
+                id = View.generateViewId()
+            }
+            radioGroup.addView(radioButton)
         }
     }
 }

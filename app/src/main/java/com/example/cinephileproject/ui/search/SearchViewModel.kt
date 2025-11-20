@@ -44,13 +44,13 @@ class SearchViewModel(
         savedState[KEY_QUERY] = q
     }
 
-    fun search() = viewModelScope.launch {
+    fun search(selectedGenre: String, selectedYear: Int, rating: Int) = viewModelScope.launch {
         val q = (savedState[KEY_QUERY] ?: "").trim()
         if (q.isBlank()) return@launch
 
-        // 1) Base search -> MovieLite
+        // Fetch results
         val search = repo.searchMovies(q)
-        val base = search.results.map { t ->
+        var base = search.results.map { t ->
             MovieLite(
                 movieId = t.id,
                 title = t.title,
@@ -62,9 +62,20 @@ class SearchViewModel(
             )
         }
 
-        // 2) Enrich directors concurrently and safely
+        // Filter locally (example logic)
+        if (selectedGenre.isNotBlank()) {
+            base = base.filter { it.genresCsv?.contains(selectedGenre, ignoreCase = true) == true }
+        }
+        if (selectedYear != 0) {
+            base = base.filter { it.releaseDate?.startsWith(selectedYear.toString()) == true }
+        }
+        if (rating > 0) {
+            // You would need to store rating info in MovieLite to make this real
+        }
+
+        // Enrich with directors concurrently
         val enriched = coroutineScope {
-            base.map { m: MovieLite ->
+            base.map { m ->
                 async {
                     val credits = repo.credits(m.movieId)
                     val director = credits.crew.firstOrNull { it.job == "Director" }?.name
@@ -73,10 +84,10 @@ class SearchViewModel(
             }.awaitAll()
         }
 
-        // 3) Publish results once
         _results.value = enriched
         savedState[KEY_RESULTS] = enriched
     }
+
 
     fun addToWatchlist(movie: MovieLite) {
         viewModelScope.launch {

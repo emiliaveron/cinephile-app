@@ -1,5 +1,9 @@
 package com.example.cinephileproject.data.local
 import androidx.room.*
+import android.os.Parcelable
+import kotlinx.parcelize.Parcelize
+import androidx.room.Entity
+import androidx.room.PrimaryKey
 
 @Entity
 data class Watchlist(
@@ -26,8 +30,8 @@ data class Favorite(
     val isFavorite: Boolean = true
 )
 
-/** Minimal movie cache used for watchlists/quizzes/recs */
-@Entity
+@Parcelize
+@Entity            // default table name = "MovieLite"
 data class MovieLite(
     @PrimaryKey val movieId: Long,
     val title: String,
@@ -36,7 +40,8 @@ data class MovieLite(
     val director: String?,
     val genresCsv: String?,
     val castCsv: String?
-)
+) : Parcelable
+
 
 data class WatchlistWithMovies(
     @Embedded val watchlist: Watchlist,

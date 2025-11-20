@@ -1,20 +1,78 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:orientation="vertical" android:padding="16dp"
-    android:layout_width="match_parent" android:layout_height="match_parent">
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
 
+    <!-- Search input -->
     <EditText
         android:id="@+id/searchInput"
-        android:hint="Search by title, director, actor…"
-        android:layout_width="match_parent" android:layout_height="wrap_content"/>
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:hint="@string/search_for_a_movie"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
+    <!-- Filter Toggle Button -->
+    <Button
+        android:id="@+id/btnToggleFilters"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/show_filters"
+        app:layout_constraintTop_toBottomOf="@id/searchInput"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Filter Section (Initially hidden) -->
+    <LinearLayout
+        android:id="@+id/filterSection"
+        android:orientation="vertical"
+        android:visibility="gone"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintTop_toBottomOf="@id/btnToggleFilters"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <!-- Genre Filter (Optional) -->
+        <Spinner
+            android:id="@+id/spinnerGenre"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content" />
+
+        <!-- Release Year Filter (Optional) -->
+        <Spinner
+            android:id="@+id/spinnerYear"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content" />
+
+        <!-- Rating Filter (Optional) -->
+        <SeekBar
+            android:id="@+id/seekBarRating"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:max="10" />
+    </LinearLayout>
+
+    <!-- Search Button -->
     <Button
         android:id="@+id/searchButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:text="@string/search"
-        android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+        app:layout_constraintTop_toBottomOf="@id/filterSection"
+        app:layout_constraintStart_toStartOf="parent" />
 
+    <!-- RecyclerView to display search results -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler"
-        android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1"/>
-</LinearLayout>
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintTop_toBottomOf="@id/searchButton"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
+
+

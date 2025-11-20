@@ -24,7 +24,11 @@
     <fragment
         android:id="@+id/quizListFragment"
         android:name="com.example.cinephileproject.ui.quiz.QuizListFragment"
-        android:label="Quiz" />
+        android:label="Quiz">
+        <action
+            android:id="@+id/action_quizListFragment_to_quizPlayFragment"
+            app:destination="@id/quizPlayFragment" />
+    </fragment>
 
     <!-- Recommendations (bottom tab) -->
     <fragment
@@ -38,5 +42,15 @@
         android:name="com.example.cinephileproject.ui.details.DetailsFragment"
         android:label="Details">
         <argument android:name="movieId" app:argType="long" />
+    </fragment>
+
+    <!-- Quiz Play (for playing the quiz) -->
+    <fragment
+        android:id="@+id/quizPlayFragment"
+        android:name="com.example.cinephileproject.ui.quiz.QuizPlayFragment"
+        android:label="Quiz Play">
+        <argument
+            android:name="quiz"
+            app:argType="com.example.cinephileproject.domain.Quiz" />
     </fragment>
 </navigation>
