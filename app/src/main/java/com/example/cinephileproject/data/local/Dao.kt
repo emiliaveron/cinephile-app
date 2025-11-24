@@ -28,7 +28,6 @@ interface WatchlistDao {
     suspend fun current(): Watchlist?
 }
 
-
 @Dao
 interface WatchlistMovieDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -62,7 +61,7 @@ interface FavoriteDao {
     suspend fun upsert(f: Favorite)
 
     @Query("SELECT * FROM Favorite WHERE isFavorite = 1")
-    fun favorites(): kotlinx.coroutines.flow.Flow<List<Favorite>>
+    fun favorites(): Flow<List<Favorite>>
 
     @Query("SELECT * FROM Favorite WHERE movieId = :movieId LIMIT 1")
     suspend fun byId(movieId: Long): Favorite?
@@ -71,10 +70,49 @@ interface FavoriteDao {
     suspend fun deleteById(movieId: Long): Int
 }
 
+// NEW: Quiz DAOs
+@Dao
+interface QuizDao {
+    @Query("SELECT * FROM QuizEntity ORDER BY createdAt DESC")
+    fun allQuizzes(): Flow<List<QuizEntity>>
+
+    @Query("SELECT * FROM QuizEntity WHERE id = :id")
+    suspend fun getById(id: Long): QuizEntity?
+
+    @Insert
+    suspend fun insert(quiz: QuizEntity): Long
+
+    @Delete
+    suspend fun delete(quiz: QuizEntity)
+
+    @Query("SELECT * FROM QuizEntity WHERE watchlistId = :watchlistId")
+    fun getByWatchlistId(watchlistId: Long): Flow<List<QuizEntity>>
+}
+
+@Dao
+interface QuizHistoryDao {
+    @Query("SELECT * FROM QuizHistory WHERE quizId = :quizId ORDER BY playedAt DESC")
+    fun getHistoryForQuiz(quizId: Long): Flow<List<QuizHistory>>
+
+    @Query("SELECT * FROM QuizHistory ORDER BY playedAt DESC LIMIT 10")
+    fun getRecentHistory(): Flow<List<QuizHistory>>
+
+    @Insert
+    suspend fun insert(history: QuizHistory): Long
+}
 
 @Database(
-    entities = [Watchlist::class, WatchlistMovieCrossRef::class, MovieLite::class, Rating::class, Favorite::class],
-    version = 1
+    entities = [
+        Watchlist::class,
+        WatchlistMovieCrossRef::class,
+        MovieLite::class,
+        Rating::class,
+        Favorite::class,
+        QuizEntity::class,
+        QuizHistory::class
+    ],
+    version = 2,
+    exportSchema = false
 )
 abstract class AppDb : RoomDatabase() {
     abstract fun watchlistDao(): WatchlistDao
@@ -82,6 +120,8 @@ abstract class AppDb : RoomDatabase() {
     abstract fun movieLiteDao(): MovieLiteDao
     abstract fun ratingDao(): RatingDao
     abstract fun favoriteDao(): FavoriteDao
+    abstract fun quizDao(): QuizDao
+    abstract fun quizHistoryDao(): QuizHistoryDao
 
     companion object { const val NAME = "cinephile.db" }
 }

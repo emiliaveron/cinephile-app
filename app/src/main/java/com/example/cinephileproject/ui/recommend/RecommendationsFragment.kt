@@ -4,15 +4,25 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ProgressBar
+import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.*
 import coil.load
+import com.example.cinephileproject.BuildConfig
 import com.example.cinephileproject.R
+import com.example.cinephileproject.data.Repository
 import com.example.cinephileproject.data.local.MovieLite
+import com.example.cinephileproject.di.NetworkModule
 import com.example.cinephileproject.domain.RecommendationEngine
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class RecommendationsFragment: Fragment() {
-    private lateinit var recommendationEngine: RecommendationEngine
+    private lateinit var repo: Repository
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? =
         inflater.inflate(R.layout.fragment_recommendations, container, false)
@@ -20,37 +30,100 @@ class RecommendationsFragment: Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // Initialize the recommendation engine
-        recommendationEngine = RecommendationEngine
+        // Initialize repo
+        val apiKey = BuildConfig.TMDB_API_KEY
+        val api = NetworkModule.tmdbClient(requireContext(), apiKey)
+        repo = Repository.build(requireContext(), api)
 
-        // Setup the RecyclerView and Adapter
         val recycler = view.findViewById<RecyclerView>(R.id.recycler)
+        val progressBar = view.findViewById<ProgressBar>(R.id.progressBar)
+        val emptyText = view.findViewById<TextView>(R.id.emptyText)
+
         val adapter = RecAdapter()
         recycler.layoutManager = LinearLayoutManager(requireContext())
         recycler.adapter = adapter
 
-        // Fetch all movies (replace with your actual data fetching method)
-        val allMovies = getMovies()  // Replace with actual movies data
-        // Fetch movies the user has liked (replace with actual data fetching)
-        val likedMovies = getLikedMovies()  // Replace with actual liked movies data
+        viewLifecycleOwner.lifecycleScope.launch {
+            progressBar.visibility = View.VISIBLE
 
-        // Get the recommendations based on the liked movies
-        val recommendedMovies = recommendationEngine.recommend(allMovies, likedMovies)
+            try {
+                // Get favorites and rated movies
+                val favorites = repo.favorites().first()
+                val ratings = repo.ratings().first()
 
-        // Submit the recommended movies to the adapter
-        adapter.submitList(recommendedMovies.map { it.first })  // Only passing the MovieLite objects to the adapter
-    }
+                // Get movie IDs that user liked
+                val likedMovieIds = mutableSetOf<Long>()
+                likedMovieIds.addAll(favorites.map { it.movieId })
+                likedMovieIds.addAll(ratings.filter { it.rating >= 3.5 }.map { it.movieId })
 
-    // Example method to fetch all movies (replace with actual method)
-    private fun getMovies(): List<MovieLite> {
-        // This should return a list of all available movies, you can fetch from a repository or API
-        return listOf()  // Replace with actual movie data
-    }
+                if (likedMovieIds.isEmpty()) {
+                    emptyText.visibility = View.VISIBLE
+                    emptyText.text = "Rate movies or add favorites to get recommendations!"
+                    recycler.visibility = View.GONE
+                    progressBar.visibility = View.GONE
+                    return@launch
+                }
 
-    // Example method to fetch liked movies (replace with actual method)
-    private fun getLikedMovies(): List<MovieLite> {
-        // This should return a list of movies the user has liked or interacted with
-        return listOf()  // Replace with actual liked movies data
+                // Fetch liked movies details from API
+                val likedMovies = likedMovieIds.map { movieId ->
+                    async {
+                        try {
+                            val details = repo.movieDetails(movieId)
+                            val credits = repo.credits(movieId)
+                            val director = credits.crew.firstOrNull { it.job == "Director" }?.name
+                            val castCsv = credits.cast.take(5).joinToString(",") { it.name }
+                            MovieLite(
+                                movieId = details.id,
+                                title = details.title,
+                                posterPath = details.posterPath,
+                                releaseDate = details.releaseDate,
+                                director = director,
+                                genresCsv = null,
+                                castCsv = castCsv
+                            )
+                        } catch (e: Exception) {
+                            null
+                        }
+                    }
+                }.awaitAll().filterNotNull()
+
+                // Get candidates from search
+                val searchResult = repo.searchMovies("popular")
+                val candidates = searchResult.results.map { t ->
+                    MovieLite(
+                        movieId = t.id,
+                        title = t.title,
+                        posterPath = t.posterPath,
+                        releaseDate = t.releaseDate,
+                        director = null,
+                        genresCsv = null,
+                        castCsv = null
+                    )
+                }.filterNot { likedMovieIds.contains(it.movieId) }
+
+                // Get recommendations
+                val recommended = RecommendationEngine.recommend(candidates, likedMovies)
+                    .take(20)
+                    .map { it.first }
+
+                if (recommended.isEmpty()) {
+                    emptyText.visibility = View.VISIBLE
+                    emptyText.text = "No recommendations found"
+                    recycler.visibility = View.GONE
+                } else {
+                    emptyText.visibility = View.GONE
+                    recycler.visibility = View.VISIBLE
+                    adapter.submitList(recommended)
+                }
+            } catch (e: Exception) {
+                emptyText.visibility = View.VISIBLE
+                emptyText.text = "Error loading recommendations"
+                recycler.visibility = View.GONE
+                e.printStackTrace()
+            } finally {
+                progressBar.visibility = View.GONE
+            }
+        }
     }
 }
 
