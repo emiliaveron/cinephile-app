@@ -1,7 +1,7 @@
 package com.example.cinephileproject.domain
 
 import com.example.cinephileproject.data.local.MovieLite
-import kotlin.math.abs
+import kotlin.math.ln
 import kotlin.math.sqrt
 
 data class RecommendationResult(
@@ -10,260 +10,340 @@ data class RecommendationResult(
     val reason: String
 )
 
-object RecommendationEngine {
+/**
+ * Improved recommendation engine using TF-IDF weighted cosine similarity
+ * More sophisticated than simple similarity - accounts for term importance
+ */
+object ImprovedRecommendationEngine {
+
+    data class MovieFeatures(
+        val movieId: Long,
+        val movie: MovieLite,
+        val featureVector: Map<String, Double>, // Combined TF-IDF weighted features
+        val genres: Set<String>,
+        val directors: Set<String>,
+        val actors: Set<String>,
+        val decade: Int
+    )
 
     /**
-     * Advanced multi-factor recommendation algorithm
-     * Considers: genres, directors, actors, release years, and diversity
+     * Main recommendation function with TF-IDF weighting
      */
     fun recommend(
         candidates: List<MovieLite>,
         likedMovies: List<MovieLite>,
-        ratings: Map<Long, Double> = emptyMap()
+        ratings: Map<Long, Double> = emptyMap(),
+        limit: Int = 30
     ): List<RecommendationResult> {
         if (likedMovies.isEmpty()) return emptyList()
 
-        // Build user profile from liked movies
-        val profile = buildUserProfile(likedMovies, ratings)
+        // Build corpus statistics for TF-IDF
+        val allMovies = candidates + likedMovies
+        val corpusStats = buildCorpusStatistics(allMovies)
 
-        // Score each candidate
-        val scored = candidates
+        // Extract TF-IDF weighted features
+        val likedFeatures = likedMovies.map { extractFeatures(it, corpusStats, allMovies.size) }
+        val candidateFeatures = candidates
             .distinctBy { it.movieId }
             .filterNot { candidate -> likedMovies.any { it.movieId == candidate.movieId } }
-            .map { candidate ->
-                val (score, reason) = scoreMovie(candidate, profile, likedMovies)
-                RecommendationResult(candidate, score, reason)
-            }
-            .sortedByDescending { it.score }
+            .map { extractFeatures(it, corpusStats, allMovies.size) }
 
-        // Apply diversity: 70% close matches, 30% discovery
-        val topMatches = scored.take((scored.size * 0.7).toInt())
-        val discovery = scored.drop(topMatches.size)
-            .shuffled()
-            .take((scored.size * 0.3).toInt())
+        // Build user preference profile (weighted average of liked movies)
+        val userProfile = buildUserProfile(likedFeatures, ratings)
 
-        return (topMatches + discovery).sortedByDescending { it.score }
-    }
+        // Calculate similarity scores
+        val recommendations = candidateFeatures.map { candidate ->
+            val similarity = cosineSimilarity(candidate.featureVector, userProfile)
 
-    private data class UserProfile(
-        val genreWeights: Map<String, Double>,
-        val directorWeights: Map<String, Double>,
-        val actorWeights: Map<String, Double>,
-        val averageYear: Int,
-        val yearStdDev: Double,
-        val highlyRatedMovies: List<MovieLite>
-    )
+            // Boost for exact matches in key features
+            val boostScore = calculateBoostScore(candidate, likedFeatures, ratings)
+            val finalScore = (similarity * 0.7 + boostScore * 0.3).coerceIn(0.0, 1.0)
 
-    private fun buildUserProfile(
-        likedMovies: List<MovieLite>,
-        ratings: Map<Long, Double>
-    ): UserProfile {
-        // Genre analysis with TF-IDF style weighting
-        val genreFrequency = mutableMapOf<String, Int>()
-        val directorFrequency = mutableMapOf<String, Int>()
-        val actorFrequency = mutableMapOf<String, Int>()
+            val reason = generateReason(candidate, likedFeatures)
 
-        likedMovies.forEach { movie ->
-            // Count genres
-            movie.genresCsv?.split(",")?.forEach { genre ->
-                val g = genre.trim()
-                if (g.isNotEmpty()) {
-                    genreFrequency[g] = genreFrequency.getOrDefault(g, 0) + 1
-                }
-            }
-
-            // Count directors (weighted more heavily)
-            movie.director?.let { director ->
-                directorFrequency[director] = directorFrequency.getOrDefault(director, 0) + 1
-            }
-
-            // Count actors
-            movie.castCsv?.split(",")?.forEach { actor ->
-                val a = actor.trim()
-                if (a.isNotEmpty()) {
-                    actorFrequency[a] = actorFrequency.getOrDefault(a, 0) + 1
-                }
-            }
+            RecommendationResult(
+                movie = candidate.movie,
+                score = finalScore,
+                reason = reason
+            )
         }
 
-        // Normalize weights
-        val genreWeights = normalizeWeights(genreFrequency)
-        val directorWeights = normalizeWeights(directorFrequency)
-        val actorWeights = normalizeWeights(actorFrequency)
-
-        // Calculate year statistics
-        val years = likedMovies.mapNotNull {
-            it.releaseDate?.take(4)?.toIntOrNull()
-        }
-        val avgYear = if (years.isNotEmpty()) years.average().toInt() else 2020
-        val yearStdDev = if (years.size > 1) {
-            sqrt(years.map { (it - avgYear).toDouble().let { d -> d * d } }.average())
-        } else 10.0
-
-        // Identify highly rated movies
-        val highlyRated = likedMovies.filter {
-            ratings[it.movieId]?.let { rating -> rating >= 4.0 } ?: false
-        }
-
-        return UserProfile(
-            genreWeights = genreWeights,
-            directorWeights = directorWeights,
-            actorWeights = actorWeights,
-            averageYear = avgYear,
-            yearStdDev = yearStdDev,
-            highlyRatedMovies = highlyRated
-        )
-    }
-
-    private fun normalizeWeights(frequency: Map<String, Int>): Map<String, Double> {
-        val total = frequency.values.sum().toDouble()
-        if (total == 0.0) return emptyMap()
-
-        // Apply TF-IDF style: rare items get higher weight
-        val maxFreq = frequency.values.maxOrNull() ?: 1
-        return frequency.mapValues { (_, freq) ->
-            val tf = freq / total
-            val idf = kotlin.math.ln(maxFreq.toDouble() / freq)
-            tf * (1 + idf) // Boost rare but present items
-        }
-    }
-
-    private fun scoreMovie(
-        movie: MovieLite,
-        profile: UserProfile,
-        likedMovies: List<MovieLite>
-    ): Pair<Double, String> {
-        var score = 0.0
-        val reasons = mutableListOf<String>()
-
-        // 1. Genre matching (30% weight)
-        val genreScore = calculateGenreScore(movie, profile.genreWeights)
-        score += genreScore * 0.30
-        if (genreScore > 0.5) {
-            val topGenre = movie.genresCsv?.split(",")?.firstOrNull()?.trim()
-            if (topGenre != null) reasons.add("Similar genre: $topGenre")
-        }
-
-        // 2. Director matching (25% weight)
-        val directorScore = calculateDirectorScore(movie, profile.directorWeights, likedMovies)
-        score += directorScore * 0.25
-        if (directorScore > 0.7) {
-            reasons.add("Same director: ${movie.director}")
-        }
-
-        // 3. Actor matching (20% weight)
-        val actorScore = calculateActorScore(movie, profile.actorWeights)
-        score += actorScore * 0.20
-        if (actorScore > 0.5) {
-            reasons.add("Features favorite actors")
-        }
-
-        // 4. Year similarity (10% weight)
-        val yearScore = calculateYearScore(movie, profile.averageYear, profile.yearStdDev)
-        score += yearScore * 0.10
-
-        // 5. Popularity boost for highly-rated similar movies (15% weight)
-        val similarityScore = calculateSimilarityToHighlyRated(movie, profile.highlyRatedMovies)
-        score += similarityScore * 0.15
-        if (similarityScore > 0.7) {
-            reasons.add("Similar to your favorites")
-        }
-
-        val reason = if (reasons.isEmpty()) "Recommended for you" else reasons.joinToString(" • ")
-        return Pair(score, reason)
-    }
-
-    private fun calculateGenreScore(movie: MovieLite, genreWeights: Map<String, Double>): Double {
-        val movieGenres = movie.genresCsv?.split(",")?.map { it.trim() } ?: return 0.0
-        var score = 0.0
-        movieGenres.forEach { genre ->
-            score += genreWeights[genre] ?: 0.0
-        }
-        return score.coerceIn(0.0, 1.0)
-    }
-
-    private fun calculateDirectorScore(
-        movie: MovieLite,
-        directorWeights: Map<String, Double>,
-        likedMovies: List<MovieLite>
-    ): Double {
-        val director = movie.director ?: return 0.0
-
-        // If director appears in multiple liked movies, give strong boost
-        val directorCount = likedMovies.count { it.director == director }
-        return when {
-            directorCount >= 3 -> 1.0 // Love this director!
-            directorCount == 2 -> 0.8
-            directorCount == 1 -> 0.6
-            else -> directorWeights[director] ?: 0.0
-        }
-    }
-
-    private fun calculateActorScore(movie: MovieLite, actorWeights: Map<String, Double>): Double {
-        val movieActors = movie.castCsv?.split(",")?.map { it.trim() } ?: return 0.0
-        var score = 0.0
-        movieActors.forEach { actor ->
-            score += actorWeights[actor] ?: 0.0
-        }
-        return (score / 3.0).coerceIn(0.0, 1.0) // Normalize by typical cast size
-    }
-
-    private fun calculateYearScore(movie: MovieLite, avgYear: Int, stdDev: Double): Double {
-        val movieYear = movie.releaseDate?.take(4)?.toIntOrNull() ?: return 0.5
-        val yearDiff = abs(movieYear - avgYear).toDouble()
-
-        // Gaussian distribution: closer years = higher score
-        val normalizedDiff = yearDiff / (stdDev * 2)
-        return (1.0 - normalizedDiff).coerceIn(0.0, 1.0)
-    }
-
-    private fun calculateSimilarityToHighlyRated(
-        movie: MovieLite,
-        highlyRated: List<MovieLite>
-    ): Double {
-        if (highlyRated.isEmpty()) return 0.5
-
-        // Calculate similarity to highly rated movies
-        val similarities = highlyRated.map { rated ->
-            var sim = 0.0
-
-            // Genre overlap
-            val ratedGenres = rated.genresCsv?.split(",")?.map { it.trim() }?.toSet() ?: emptySet()
-            val movieGenres = movie.genresCsv?.split(",")?.map { it.trim() }?.toSet() ?: emptySet()
-            val genreOverlap = ratedGenres.intersect(movieGenres).size.toDouble() /
-                    (ratedGenres.union(movieGenres).size + 0.1)
-            sim += genreOverlap * 0.6
-
-            // Director match
-            if (rated.director == movie.director && movie.director != null) {
-                sim += 0.4
-            }
-
-            sim
-        }
-
-        return similarities.maxOrNull() ?: 0.5
+        return applyDiversity(recommendations.sortedByDescending { it.score }, limit)
     }
 
     /**
-     * Filter recommendations by criteria
+     * Build corpus statistics for TF-IDF calculation
      */
-    fun filterByGenre(results: List<RecommendationResult>, genre: String): List<RecommendationResult> {
-        return results.filter {
-            it.movie.genresCsv?.contains(genre, ignoreCase = true) == true
+    private fun buildCorpusStatistics(movies: List<MovieLite>): Map<String, Int> {
+        val termDocumentFrequency = mutableMapOf<String, Int>()
+
+        movies.forEach { movie ->
+            val terms = mutableSetOf<String>()
+
+            // Add genres
+            movie.genresCsv?.split(",")?.forEach {
+                terms.add("genre:${it.trim().lowercase()}")
+            }
+
+            // Add directors
+            movie.director?.split(",")?.forEach {
+                terms.add("director:${it.trim().lowercase()}")
+            }
+
+            // Add actors (top ones)
+            movie.castCsv?.split(",")?.take(3)?.forEach {
+                terms.add("actor:${it.trim().lowercase()}")
+            }
+
+            // Add decade
+            val year = movie.releaseDate?.take(4)?.toIntOrNull()
+            if (year != null) {
+                terms.add("decade:${(year / 10) * 10}")
+            }
+
+            // Count document frequency
+            terms.forEach { term ->
+                termDocumentFrequency[term] = termDocumentFrequency.getOrDefault(term, 0) + 1
+            }
         }
+
+        return termDocumentFrequency
     }
 
-    fun filterByDirector(results: List<RecommendationResult>, director: String): List<RecommendationResult> {
-        return results.filter {
-            it.movie.director?.contains(director, ignoreCase = true) == true
+    /**
+     * Extract TF-IDF weighted features from a movie
+     */
+    private fun extractFeatures(
+        movie: MovieLite,
+        corpusStats: Map<String, Int>,
+        totalDocuments: Int
+    ): MovieFeatures {
+        val featureVector = mutableMapOf<String, Double>()
+        val genres = mutableSetOf<String>()
+        val directors = mutableSetOf<String>()
+        val actors = mutableSetOf<String>()
+
+        // Process genres with TF-IDF
+        movie.genresCsv?.split(",")?.forEach { genre ->
+            val g = genre.trim().lowercase()
+            if (g.isNotEmpty()) {
+                genres.add(g)
+                val term = "genre:$g"
+                val tf = 1.0 // Term frequency (1 for presence)
+                val df = corpusStats[term] ?: 1
+                val idf = ln(totalDocuments.toDouble() / df)
+                featureVector[term] = tf * idf * 2.0 // Weight genres higher
+            }
         }
+
+        // Process directors with TF-IDF
+        movie.director?.split(",")?.forEach { director ->
+            val d = director.trim().lowercase()
+            if (d.isNotEmpty()) {
+                directors.add(d)
+                val term = "director:$d"
+                val tf = 1.0
+                val df = corpusStats[term] ?: 1
+                val idf = ln(totalDocuments.toDouble() / df)
+                featureVector[term] = tf * idf * 1.5 // Weight directors high
+            }
+        }
+
+        // Process actors with TF-IDF (top 3)
+        movie.castCsv?.split(",")?.take(3)?.forEach { actor ->
+            val a = actor.trim().lowercase()
+            if (a.isNotEmpty()) {
+                actors.add(a)
+                val term = "actor:$a"
+                val tf = 1.0
+                val df = corpusStats[term] ?: 1
+                val idf = ln(totalDocuments.toDouble() / df)
+                featureVector[term] = tf * idf * 1.0 // Weight actors moderately
+            }
+        }
+
+        // Process decade
+        val year = movie.releaseDate?.take(4)?.toIntOrNull() ?: 2000
+        val decade = (year / 10) * 10
+        val term = "decade:$decade"
+        val df = corpusStats[term] ?: 1
+        val idf = ln(totalDocuments.toDouble() / df)
+        featureVector[term] = idf * 0.5 // Weight decade lower
+
+        return MovieFeatures(
+            movieId = movie.movieId,
+            movie = movie,
+            featureVector = featureVector,
+            genres = genres,
+            directors = directors,
+            actors = actors,
+            decade = decade
+        )
     }
 
-    fun filterByDecade(results: List<RecommendationResult>, decade: Int): List<RecommendationResult> {
-        return results.filter {
+    /**
+     * Build user preference profile as weighted centroid of liked movies
+     */
+    private fun buildUserProfile(
+        likedFeatures: List<MovieFeatures>,
+        ratings: Map<Long, Double>
+    ): Map<String, Double> {
+        val profile = mutableMapOf<String, Double>()
+        var totalWeight = 0.0
+
+        likedFeatures.forEach { movie ->
+            val rating = ratings[movie.movieId] ?: 3.5
+            val weight = ((rating - 2.5) / 2.5).coerceIn(0.1, 1.0) // Convert to 0.1-1.0
+
+            movie.featureVector.forEach { (feature, value) ->
+                profile[feature] = profile.getOrDefault(feature, 0.0) + (value * weight)
+            }
+
+            totalWeight += weight
+        }
+
+        // Normalize by total weight
+        if (totalWeight > 0) {
+            profile.keys.forEach { key ->
+                profile[key] = profile[key]!! / totalWeight
+            }
+        }
+
+        return profile
+    }
+
+    /**
+     * Calculate cosine similarity between feature vectors
+     */
+    private fun cosineSimilarity(vec1: Map<String, Double>, vec2: Map<String, Double>): Double {
+        if (vec1.isEmpty() || vec2.isEmpty()) return 0.0
+
+        var dotProduct = 0.0
+        var mag1 = 0.0
+        var mag2 = 0.0
+
+        val allKeys = vec1.keys + vec2.keys
+        allKeys.forEach { key ->
+            val v1 = vec1[key] ?: 0.0
+            val v2 = vec2[key] ?: 0.0
+            dotProduct += v1 * v2
+            mag1 += v1 * v1
+            mag2 += v2 * v2
+        }
+
+        val magnitude = sqrt(mag1) * sqrt(mag2)
+        return if (magnitude > 0) dotProduct / magnitude else 0.0
+    }
+
+    /**
+     * Calculate boost score for exact matches
+     */
+    private fun calculateBoostScore(
+        candidate: MovieFeatures,
+        likedFeatures: List<MovieFeatures>,
+        ratings: Map<Long, Double>
+    ): Double {
+        var boost = 0.0
+
+        likedFeatures.forEach { liked ->
+            val rating = ratings[liked.movieId] ?: 3.5
+            val weight = ((rating - 2.5) / 2.5).coerceIn(0.1, 1.0)
+
+            // Exact director match
+            val directorMatch = candidate.directors.intersect(liked.directors)
+            if (directorMatch.isNotEmpty()) {
+                boost += 0.4 * weight
+            }
+
+            // Multiple genre matches
+            val genreMatches = candidate.genres.intersect(liked.genres).size
+            boost += (genreMatches * 0.15 * weight).coerceAtMost(0.3)
+
+            // Actor matches
+            val actorMatches = candidate.actors.intersect(liked.actors).size
+            boost += (actorMatches * 0.1 * weight).coerceAtMost(0.2)
+        }
+
+        return boost.coerceIn(0.0, 1.0)
+    }
+
+    /**
+     * Generate human-readable reason
+     */
+    private fun generateReason(
+        candidate: MovieFeatures,
+        likedFeatures: List<MovieFeatures>
+    ): String {
+        val reasons = mutableListOf<String>()
+
+        // Check for shared directors
+        val sharedDirectors = likedFeatures.flatMap { it.directors }
+            .intersect(candidate.directors)
+        if (sharedDirectors.isNotEmpty()) {
+            val name = sharedDirectors.first().split(" ")
+                .joinToString(" ") { it.replaceFirstChar { c -> c.uppercaseChar() } }
+            reasons.add("Same director: $name")
+        }
+
+        // Check for popular genre combinations
+        val sharedGenres = likedFeatures.flatMap { it.genres }
+            .intersect(candidate.genres)
+        if (sharedGenres.isNotEmpty() && reasons.isEmpty()) {
+            val genre = sharedGenres.first().replaceFirstChar { it.uppercaseChar() }
+            reasons.add("Similar genre: $genre")
+        }
+
+        // Check for shared actors
+        val sharedActors = likedFeatures.flatMap { it.actors }
+            .intersect(candidate.actors)
+        if (sharedActors.size >= 2 && reasons.isEmpty()) {
+            reasons.add("Features favorite actors")
+        }
+
+        return if (reasons.isEmpty()) "Recommended for you" else reasons.first()
+    }
+
+    /**
+     * Apply diversity to recommendations
+     */
+    private fun applyDiversity(
+        recommendations: List<RecommendationResult>,
+        limit: Int
+    ): List<RecommendationResult> {
+        val result = mutableListOf<RecommendationResult>()
+        val seenGenres = mutableSetOf<String>()
+        val seenDirectors = mutableSetOf<String>()
+
+        for (rec in recommendations) {
+            if (result.size >= limit) break
+
+            val genres = rec.movie.genresCsv?.split(",")?.map { it.trim() }?.toSet() ?: emptySet()
+            val director = rec.movie.director
+
+            val bringsNewGenre = genres.any { it !in seenGenres }
+            val bringsNewDirector = director != null && director !in seenDirectors
+
+            if (result.size < 5 || bringsNewGenre || bringsNewDirector || result.size < limit / 2) {
+                result.add(rec)
+                seenGenres.addAll(genres)
+                if (director != null) seenDirectors.add(director)
+            }
+        }
+
+        for (rec in recommendations) {
+            if (result.size >= limit) break
+            if (rec !in result) result.add(rec)
+        }
+
+        return result
+    }
+
+    fun filterByGenre(results: List<RecommendationResult>, genre: String) =
+        results.filter { it.movie.genresCsv?.contains(genre, ignoreCase = true) == true }
+
+    fun filterByDecade(results: List<RecommendationResult>, decade: Int) =
+        results.filter {
             val year = it.movie.releaseDate?.take(4)?.toIntOrNull() ?: 0
             year in decade..(decade + 9)
         }
-    }
 }
