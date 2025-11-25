@@ -2,4 +2,17 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Letterboxd-inspired colors -->
+    <color name="letterboxd_dark">#14181C</color>
+    <color name="letterboxd_card">#1F2933</color>
+    <color name="letterboxd_green">#00C030</color>
+    <color name="letterboxd_orange">#FF8000</color>
+    <color name="letterboxd_blue">#40BCF4</color>
+    <color name="letterboxd_gray">#9AB1C4</color>
+    <color name="letterboxd_light_gray">#C9D1D9</color>
+
+    <!-- Gold for stars -->
+    <color name="star_gold">#FFD700</color>
+    <color name="star_gold_dark">#FFA500</color>
 </resources>

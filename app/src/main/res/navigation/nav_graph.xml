@@ -4,7 +4,6 @@
     android:id="@+id/nav_graph"
     app:startDestination="@id/searchFragment">
 
-    <!-- Search (bottom tab) -->
     <fragment
         android:id="@+id/searchFragment"
         android:name="com.example.cinephileproject.ui.search.SearchFragment"
@@ -14,13 +13,24 @@
             app:destination="@id/detailsFragment" />
     </fragment>
 
-    <!-- Watchlists (bottom tab) -->
     <fragment
-        android:id="@+id/watchlistsFragment"
-        android:name="com.example.cinephileproject.ui.watchlist.WatchlistsFragment"
-        android:label="Watchlists" />
+        android:id="@+id/watchlistFragment"
+        android:name="com.example.cinephileproject.ui.watchlist.WatchlistFragment"
+        android:label="Watchlist">
+        <action
+            android:id="@+id/action_watchlist_to_details"
+            app:destination="@id/detailsFragment" />
+    </fragment>
 
-    <!-- Quiz List (bottom tab) -->
+    <fragment
+        android:id="@+id/favoritesFragment"
+        android:name="com.example.cinephileproject.ui.favorites.FavoritesFragment"
+        android:label="Favorites">
+        <action
+            android:id="@+id/action_favorites_to_details"
+            app:destination="@id/detailsFragment" />
+    </fragment>
+
     <fragment
         android:id="@+id/quizListFragment"
         android:name="com.example.cinephileproject.ui.quiz.QuizListFragment"
@@ -30,13 +40,11 @@
             app:destination="@id/quizPlayFragment" />
     </fragment>
 
-    <!-- Recommendations (bottom tab) -->
     <fragment
         android:id="@+id/recommendationsFragment"
         android:name="com.example.cinephileproject.ui.recommend.RecommendationsFragment"
         android:label="Recommendations" />
 
-    <!-- Details (navigated from Search) -->
     <fragment
         android:id="@+id/detailsFragment"
         android:name="com.example.cinephileproject.ui.details.DetailsFragment"
@@ -44,7 +52,6 @@
         <argument android:name="movieId" app:argType="long" />
     </fragment>
 
-    <!-- Quiz Play (for playing the quiz) -->
     <fragment
         android:id="@+id/quizPlayFragment"
         android:name="com.example.cinephileproject.ui.quiz.QuizPlayFragment"

@@ -1,87 +1,311 @@
 package com.example.cinephileproject.ui.quiz
 
 import android.os.Bundle
+import android.os.CountDownTimer
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
-import android.widget.RadioButton
-import android.widget.RadioGroup
-import android.widget.TextView
+import android.widget.*
+import androidx.cardview.widget.CardView
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
+import coil.load
+import com.example.cinephileproject.BuildConfig
 import com.example.cinephileproject.R
+import com.example.cinephileproject.data.Repository
+import com.example.cinephileproject.data.local.QuizHistory
+import com.example.cinephileproject.di.NetworkModule
 import com.example.cinephileproject.domain.Question
 import com.example.cinephileproject.domain.Quiz
+import com.example.cinephileproject.domain.QuizMode
+import kotlinx.coroutines.launch
 
 class QuizPlayFragment : Fragment() {
     private var quiz: Quiz? = null
     private var index = 0
     private var score = 0
+    private var correctAnswers = 0
+    private var currentStreak = 0
+    private var longestStreak = 0
+    private val timeTakenPerQuestion = mutableListOf<Long>()
 
-    // Inflate the fragment's layout
+    private var timer: CountDownTimer? = null
+    private var questionStartTime = 0L
+    private var isAnswered = false
+
+    private lateinit var questionText: TextView
+    private lateinit var timerText: TextView
+    private lateinit var scoreText: TextView
+    private lateinit var progressText: TextView
+    private lateinit var progressBar: ProgressBar
+    private lateinit var optionsGroup: RadioGroup
+    private lateinit var btnSubmit: Button
+    private lateinit var posterImage: ImageView
+    private lateinit var posterCard: CardView
+    private lateinit var feedbackText: TextView
+
+    private val vm: QuizPlayViewModel by viewModels {
+        val apiKey = BuildConfig.TMDB_API_KEY
+        val api = NetworkModule.tmdbClient(requireContext(), apiKey)
+        val repo = Repository.build(requireContext(), api)
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                QuizPlayViewModel(repo) as T
+        }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View? = inflater.inflate(R.layout.fragment_quiz_play, container, false)
 
-    // Once the view is created, retrieve the quiz and set up UI
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // Retrieve the Parcelable quiz object passed from QuizListFragment
-        quiz = arguments?.getParcelable("quiz")  // Retrieve the Quiz object from arguments
-        render(view)
+        questionText = view.findViewById(R.id.questionText)
+        timerText = view.findViewById(R.id.timerText)
+        scoreText = view.findViewById(R.id.scoreText)
+        progressText = view.findViewById(R.id.progressText)
+        progressBar = view.findViewById(R.id.progressBar)
+        optionsGroup = view.findViewById(R.id.options)
+        btnSubmit = view.findViewById(R.id.btnSubmit)
+        posterImage = view.findViewById(R.id.posterImage)
+        posterCard = view.findViewById(R.id.posterCard)
+        feedbackText = view.findViewById(R.id.feedbackText)
 
-        // Handle the Submit button click
-        view.findViewById<Button>(R.id.btnSubmit).setOnClickListener {
-            val currentQuestion = currentQuestion() ?: return@setOnClickListener
-            val rg = view.findViewById<RadioGroup>(R.id.options)
-            val selectedRadioButtonId = rg.checkedRadioButtonId
+        quiz = arguments?.getParcelable("quiz")
 
-            if (selectedRadioButtonId != -1) {
-                val selectedRadioButton = view.findViewById<RadioButton>(selectedRadioButtonId)
-                val selectedOptionIndex = rg.indexOfChild(selectedRadioButton)
+        quiz?.let {
+            progressBar.max = it.questions.size
+            render()
+        }
 
-                // Check if the selected answer is correct
-                if (selectedOptionIndex == currentQuestion.correctIndex) {
-                    score++
-                }
-                index++  // Move to the next question
-                render(view)  // Re-render the UI with the next question
+        btnSubmit.setOnClickListener {
+            if (!isAnswered) {
+                submitAnswer()
             }
         }
     }
 
-    // Get the current question based on the index
     private fun currentQuestion(): Question? {
-        return quiz?.questions?.getOrNull(index)  // Get the current question from the quiz
+        return quiz?.questions?.getOrNull(index)
     }
 
-    // Render the question and options dynamically
-    private fun render(view: View) {
+    private fun render() {
         val question = currentQuestion()
-        val scoreText = view.findViewById<TextView>(R.id.scoreText)
-        val questionText = view.findViewById<TextView>(R.id.questionText)
-        val radioGroup = view.findViewById<RadioGroup>(R.id.options)
+        val currentQuiz = quiz
 
-        scoreText.text = "Score: $score/${quiz?.questions?.size ?: 0}"
-
-        // If no more questions, show the "Finished" message
-        if (question == null) {
-            questionText.text = "Quiz Finished!"
-            radioGroup.removeAllViews()
+        if (question == null || currentQuiz == null) {
+            showResults()
             return
         }
 
+        isAnswered = false
+        progressText.text = "Question ${index + 1}/${currentQuiz.questions.size}"
+        progressBar.progress = index
+        scoreText.text = "Score: $score | Streak: $currentStreak"
         questionText.text = question.prompt
-        radioGroup.removeAllViews()  // Clear previous options
 
-        // Add the answer options as RadioButtons dynamically
+        if (question.posterPath != null) {
+            posterCard.visibility = View.VISIBLE
+            posterImage.load("https://image.tmdb.org/t/p/w342${question.posterPath}")
+        } else {
+            posterCard.visibility = View.GONE
+        }
+
+        optionsGroup.removeAllViews()
+        feedbackText.visibility = View.GONE
+        btnSubmit.isEnabled = true
+
         question.options.forEach { option ->
             val radioButton = RadioButton(requireContext()).apply {
                 text = option
                 id = View.generateViewId()
+                textSize = 16f
+                setPadding(16, 16, 16, 16)
+                setTextColor(ContextCompat.getColor(requireContext(), R.color.white))
             }
-            radioGroup.addView(radioButton)
+            optionsGroup.addView(radioButton)
         }
+
+        questionStartTime = System.currentTimeMillis()
+        startTimer(currentQuiz.difficulty.timePerQuestion)
+    }
+
+    private fun startTimer(seconds: Int) {
+        timer?.cancel()
+
+        timer = object : CountDownTimer(seconds * 1000L, 100) {
+            override fun onTick(millisUntilFinished: Long) {
+                val secondsLeft = (millisUntilFinished / 1000).toInt()
+                timerText.text = "$secondsLeft s"
+
+                timerText.setTextColor(when {
+                    secondsLeft > seconds * 0.5 -> ContextCompat.getColor(requireContext(), android.R.color.holo_green_dark)
+                    secondsLeft > seconds * 0.25 -> ContextCompat.getColor(requireContext(), android.R.color.holo_orange_dark)
+                    else -> ContextCompat.getColor(requireContext(), android.R.color.holo_red_dark)
+                })
+            }
+
+            override fun onFinish() {
+                timerText.text = "0 s"
+                if (!isAnswered) {
+                    // Time's up - count as incorrect and move to next
+                    handleTimeUp()
+                }
+            }
+        }.start()
+    }
+
+    private fun handleTimeUp() {
+        isAnswered = true
+        timer?.cancel()
+
+        val currentQuestion = currentQuestion() ?: return
+        val timeTaken = System.currentTimeMillis() - questionStartTime
+        timeTakenPerQuestion.add(timeTaken)
+
+        // Count as incorrect
+        currentStreak = 0
+
+        feedbackText.text = "⏰ Time's up! Correct answer: ${currentQuestion.options[currentQuestion.correctIndex]}"
+        feedbackText.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.holo_red_dark))
+        feedbackText.visibility = View.VISIBLE
+        btnSubmit.isEnabled = false
+
+        // Check survival mode
+        if (quiz?.mode == QuizMode.SURVIVAL) {
+            feedbackText.text = feedbackText.text.toString() + "\n\nGame Over! (Survival Mode)"
+            view?.postDelayed({ showResults() }, 2000)
+            return
+        }
+
+        // Move to next question after delay
+        view?.postDelayed({
+            index++
+            render()
+        }, 1500)
+    }
+
+    private fun submitAnswer() {
+        if (isAnswered) return
+
+        timer?.cancel()
+        isAnswered = true
+
+        val currentQuestion = currentQuestion() ?: return
+        val selectedRadioButtonId = optionsGroup.checkedRadioButtonId
+
+        if (selectedRadioButtonId == -1) {
+            Toast.makeText(requireContext(), "Please select an answer", Toast.LENGTH_SHORT).show()
+            isAnswered = false
+            startTimer(quiz?.difficulty?.timePerQuestion ?: 20)
+            return
+        }
+
+        val selectedRadioButton = view?.findViewById<RadioButton>(selectedRadioButtonId)
+        val selectedOptionIndex = optionsGroup.indexOfChild(selectedRadioButton)
+
+        val timeTaken = System.currentTimeMillis() - questionStartTime
+        timeTakenPerQuestion.add(timeTaken)
+
+        val isCorrect = selectedOptionIndex == currentQuestion.correctIndex
+
+        if (isCorrect) {
+            correctAnswers++
+            currentStreak++
+            if (currentStreak > longestStreak) longestStreak = currentStreak
+
+            val basePoints = 100
+            val timeLimit = quiz?.difficulty?.timePerQuestion ?: 20
+            val timeLeftMs = (timeLimit * 1000) - timeTaken
+            val timeBonus = if (timeLeftMs > 0) {
+                val speedRatio = timeLeftMs.toDouble() / (timeLimit * 1000)
+                (50 * speedRatio).toInt()
+            } else 0
+            val streakBonus = if (currentStreak > 1) 10 else 0
+
+            val questionScore = basePoints + timeBonus + streakBonus
+            score += questionScore
+
+            feedbackText.text = "✓ Correct! +$questionScore points"
+            feedbackText.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.holo_green_dark))
+        } else {
+            currentStreak = 0
+            feedbackText.text = "✗ Wrong! Correct answer: ${currentQuestion.options[currentQuestion.correctIndex]}"
+            feedbackText.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.holo_red_dark))
+
+            if (quiz?.mode == QuizMode.SURVIVAL) {
+                feedbackText.text = feedbackText.text.toString() + "\n\nGame Over! (Survival Mode)"
+                view?.postDelayed({ showResults() }, 2000)
+                return
+            }
+        }
+
+        feedbackText.visibility = View.VISIBLE
+        btnSubmit.isEnabled = false
+
+        view?.postDelayed({
+            index++
+            render()
+        }, 1500)
+    }
+
+    private fun showResults() {
+        timer?.cancel()
+
+        val currentQuiz = quiz ?: return
+        val totalQuestions = currentQuiz.questions.size
+        val totalTime = timeTakenPerQuestion.sum()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            vm.saveQuizHistory(
+                QuizHistory(
+                    quizId = currentQuiz.id,
+                    score = score,
+                    totalQuestions = totalQuestions,
+                    timeTaken = totalTime
+                )
+            )
+        }
+
+        questionText.text = "Quiz Completed!"
+        posterCard.visibility = View.GONE
+        optionsGroup.visibility = View.GONE
+        btnSubmit.visibility = View.GONE
+        timerText.visibility = View.GONE
+
+        val percentage = if (totalQuestions > 0) (correctAnswers * 100) / totalQuestions else 0
+        val timeInSeconds = totalTime / 1000
+
+        feedbackText.visibility = View.VISIBLE
+        feedbackText.text = buildString {
+            append("Final Score: $score\n\n")
+            append("Correct: $correctAnswers/$totalQuestions ($percentage%)\n")
+            append("Longest Streak: $longestStreak\n")
+            append("Total Time: ${timeInSeconds}s\n\n")
+            append("Tap back to return")
+        }
+        feedbackText.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.white))
+
+        view?.postDelayed({
+            findNavController().navigateUp()
+        }, 5000)
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        timer?.cancel()
+    }
+}
+
+class QuizPlayViewModel(private val repo: Repository) : ViewModel() {
+    suspend fun saveQuizHistory(history: QuizHistory) {
+        repo.insertQuizHistory(history)
     }
 }

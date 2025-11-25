@@ -3,6 +3,8 @@ package com.example.cinephileproject.data
 import android.content.Context
 import androidx.room.Room
 import androidx.room.withTransaction
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.cinephileproject.data.local.*
 import com.example.cinephileproject.data.remote.TmdbApi
 import kotlinx.coroutines.Dispatchers
@@ -14,7 +16,7 @@ import kotlinx.coroutines.withContext
 
 class Repository(
     private val api: TmdbApi,
-    private val db: AppDb
+    val db: AppDb
 ) {
     // Search / details
     suspend fun searchMovies(query: String) = api.search(query)
@@ -26,13 +28,17 @@ class Repository(
 
     suspend fun ensureDefaultWatchlist(): Watchlist = withContext(Dispatchers.IO) {
         db.watchlistDao().current()?.let { return@withContext it }
-        val id = db.watchlistDao().insert(Watchlist(name = "Watchlist 1", isCurrent = true))
+        val id = db.watchlistDao().insert(Watchlist(name = "My Watchlist", isCurrent = true))
         db.watchlistDao().clearCurrent()
         db.watchlistDao().setCurrent(id)
         db.watchlistDao().current()!!
     }
 
-    // Getter: current watchlist + movies
+    suspend fun setCurrentWatchlist(id: Long) = withContext(Dispatchers.IO) {
+        db.watchlistDao().clearCurrent()
+        db.watchlistDao().setCurrent(id)
+    }
+
     fun currentWatchlist(): Flow<WatchlistWithMovies?> =
         flow {
             val wl = db.watchlistDao().current()
@@ -74,9 +80,51 @@ class Repository(
     fun ratings(): Flow<List<Rating>> = db.ratingDao().ratings()
     fun favorites(): Flow<List<Favorite>> = db.favoriteDao().favorites()
 
+    // MovieLite access
+    suspend fun getMoviesByIds(ids: List<Long>) = db.movieLiteDao().byIds(ids)
+
+    // Quiz methods
+    fun allQuizzes(): Flow<List<QuizEntity>> = db.quizDao().allQuizzes()
+    suspend fun getQuizById(id: Long) = db.quizDao().getById(id)
+    suspend fun insertQuiz(quiz: QuizEntity) = db.quizDao().insert(quiz)
+    suspend fun deleteQuiz(quiz: QuizEntity) = db.quizDao().delete(quiz)
+    fun getQuizzesByWatchlistId(watchlistId: Long) = db.quizDao().getByWatchlistId(watchlistId)
+
+    // Quiz history methods
+    fun getQuizHistory(quizId: Long) = db.quizHistoryDao().getHistoryForQuiz(quizId)
+    fun getRecentHistory() = db.quizHistoryDao().getRecentHistory()
+    suspend fun insertQuizHistory(history: QuizHistory) = db.quizHistoryDao().insert(history)
+
     companion object {
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS QuizEntity (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        name TEXT NOT NULL,
+                        watchlistId INTEGER NOT NULL,
+                        questionsJson TEXT NOT NULL,
+                        createdAt INTEGER NOT NULL
+                    )
+                """)
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS QuizHistory (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        quizId INTEGER NOT NULL,
+                        score INTEGER NOT NULL,
+                        totalQuestions INTEGER NOT NULL,
+                        timeTaken INTEGER NOT NULL,
+                        playedAt INTEGER NOT NULL
+                    )
+                """)
+            }
+        }
+
         fun build(context: Context, api: TmdbApi): Repository {
-            val db = Room.databaseBuilder(context, AppDb::class.java, AppDb.NAME).build()
+            val db = Room.databaseBuilder(context, AppDb::class.java, AppDb.NAME)
+                .addMigrations(MIGRATION_1_2)
+                .fallbackToDestructiveMigration()
+                .build()
             return Repository(api, db)
         }
     }

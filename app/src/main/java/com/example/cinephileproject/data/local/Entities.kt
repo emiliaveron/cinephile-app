@@ -2,8 +2,6 @@ package com.example.cinephileproject.data.local
 import androidx.room.*
 import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
-import androidx.room.Entity
-import androidx.room.PrimaryKey
 
 @Entity
 data class Watchlist(
@@ -31,7 +29,7 @@ data class Favorite(
 )
 
 @Parcelize
-@Entity            // default table name = "MovieLite"
+@Entity
 data class MovieLite(
     @PrimaryKey val movieId: Long,
     val title: String,
@@ -42,16 +40,36 @@ data class MovieLite(
     val castCsv: String?
 ) : Parcelable
 
+// NEW: Quiz storage in database
+@Entity
+data class QuizEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val watchlistId: Long,
+    val questionsJson: String, // Store questions as JSON
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+// NEW: Quiz play history
+@Entity
+data class QuizHistory(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val quizId: Long,
+    val score: Int,
+    val totalQuestions: Int,
+    val timeTaken: Long, // in milliseconds
+    val playedAt: Long = System.currentTimeMillis()
+)
 
 data class WatchlistWithMovies(
     @Embedded val watchlist: Watchlist,
     @Relation(
-        parentColumn = "id",              // PK of Watchlist
-        entityColumn = "movieId",         // PK of MovieLite
+        parentColumn = "id",
+        entityColumn = "movieId",
         associateBy = Junction(
             value = WatchlistMovieCrossRef::class,
-            parentColumn = "watchlistId", // column in junction referencing Watchlist.id
-            entityColumn = "movieId"      // column in junction referencing MovieLite.movieId
+            parentColumn = "watchlistId",
+            entityColumn = "movieId"
         )
     )
     val movies: List<MovieLite>

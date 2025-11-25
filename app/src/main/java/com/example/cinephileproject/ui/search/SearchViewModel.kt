@@ -24,15 +24,12 @@ class SearchViewModel(
         private const val KEY_SCROLL = "search.rv.scroll.state"
     }
 
-    // Search query
     private val _query = MutableStateFlow(savedState[KEY_QUERY] ?: "")
     val query: StateFlow<String> = _query
 
-    // Search results list
     private val _results = MutableStateFlow(savedState.get<List<MovieLite>>(KEY_RESULTS) ?: emptyList())
     val results: StateFlow<List<MovieLite>> = _results
 
-    // RecyclerView layout manager state (Parcelable)
     var rvLayoutState: Parcelable?
         get() = savedState[KEY_SCROLL]
         set(value) {
@@ -44,11 +41,10 @@ class SearchViewModel(
         savedState[KEY_QUERY] = q
     }
 
-    fun search(selectedGenre: String, selectedYear: Int, rating: Int) = viewModelScope.launch {
+    fun search(selectedYear: Int, directorFilter: String, actorFilter: String) = viewModelScope.launch {
         val q = (savedState[KEY_QUERY] ?: "").trim()
         if (q.isBlank()) return@launch
 
-        // Fetch results
         val search = repo.searchMovies(q)
         var base = search.results.map { t ->
             MovieLite(
@@ -62,36 +58,62 @@ class SearchViewModel(
             )
         }
 
-        // Filter locally (example logic)
-        if (selectedGenre.isNotBlank()) {
-            base = base.filter { it.genresCsv?.contains(selectedGenre, ignoreCase = true) == true }
-        }
-        if (selectedYear != 0) {
-            base = base.filter { it.releaseDate?.startsWith(selectedYear.toString()) == true }
-        }
-        if (rating > 0) {
-            // You would need to store rating info in MovieLite to make this real
-        }
-
-        // Enrich with directors concurrently
+        // Enrich with directors and cast concurrently
         val enriched = coroutineScope {
             base.map { m ->
                 async {
-                    val credits = repo.credits(m.movieId)
-                    val director = credits.crew.firstOrNull { it.job == "Director" }?.name
-                    m.copy(director = director)
+                    try {
+                        val credits = repo.credits(m.movieId)
+                        val director = credits.crew.firstOrNull { it.job == "Director" }?.name
+                        val castCsv = credits.cast.take(5).joinToString(",") { it.name }
+                        m.copy(director = director, castCsv = castCsv)
+                    } catch (e: Exception) {
+                        m
+                    }
                 }
             }.awaitAll()
         }
 
-        _results.value = enriched
-        savedState[KEY_RESULTS] = enriched
-    }
+        // Apply filters
+        var filtered = enriched
 
+        if (selectedYear != 0) {
+            filtered = filtered.filter {
+                it.releaseDate?.startsWith(selectedYear.toString()) == true
+            }
+        }
+
+        if (directorFilter.isNotBlank()) {
+            filtered = filtered.filter {
+                it.director?.contains(directorFilter, ignoreCase = true) == true
+            }
+        }
+
+        if (actorFilter.isNotBlank()) {
+            filtered = filtered.filter {
+                it.castCsv?.contains(actorFilter, ignoreCase = true) == true
+            }
+        }
+
+        _results.value = filtered
+        savedState[KEY_RESULTS] = filtered
+    }
 
     fun addToWatchlist(movie: MovieLite) {
         viewModelScope.launch {
-            repo.addMovieToCurrentWatchlist(movie)
+            val enrichedMovie = if (movie.director == null || movie.castCsv == null) {
+                try {
+                    val credits = repo.credits(movie.movieId)
+                    val director = credits.crew.firstOrNull { it.job == "Director" }?.name
+                    val castCsv = credits.cast.take(5).joinToString(",") { it.name }
+                    movie.copy(director = director, castCsv = castCsv)
+                } catch (e: Exception) {
+                    movie
+                }
+            } else {
+                movie
+            }
+            repo.addMovieToCurrentWatchlist(enrichedMovie)
         }
     }
 }

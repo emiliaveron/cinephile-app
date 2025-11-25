@@ -1,78 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/letterboxd_dark"
+    android:padding="16dp">
 
-    <!-- Search input -->
-    <EditText
-        android:id="@+id/searchInput"
+    <!-- Search Bar -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/searchCard"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:hint="@string/search_for_a_movie"
+        app:cardBackgroundColor="@color/letterboxd_card"
+        app:cardCornerRadius="24dp"
+        app:cardElevation="0dp"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent">
 
-    <!-- Filter Toggle Button -->
-    <Button
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="4dp">
+
+            <EditText
+                android:id="@+id/searchInput"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="48dp"
+                android:background="@android:color/transparent"
+                android:hint="Search for films..."
+                android:textColorHint="@color/letterboxd_gray"
+                android:textColor="@color/white"
+                android:paddingStart="16dp"
+                android:paddingEnd="8dp"
+                android:inputType="text"
+                android:imeOptions="actionSearch" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/searchButton"
+                style="@style/LetterboxdButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:text="Search"
+                android:layout_marginEnd="4dp"
+                app:cornerRadius="24dp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Filters Toggle -->
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btnToggleFilters"
+        style="@style/LetterboxdButtonOutlined"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/show_filters"
-        app:layout_constraintTop_toBottomOf="@id/searchInput"
+        android:text="Filters"
+        android:layout_marginTop="12dp"
+        app:icon="@android:drawable/ic_menu_sort_by_size"
+        app:iconTint="@color/letterboxd_green"
+        app:layout_constraintTop_toBottomOf="@id/searchCard"
         app:layout_constraintStart_toStartOf="parent" />
 
-    <!-- Filter Section (Initially hidden) -->
-    <LinearLayout
+    <!-- Filter Section -->
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/filterSection"
-        android:orientation="vertical"
-        android:visibility="gone"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:visibility="gone"
+        android:layout_marginTop="12dp"
+        app:cardBackgroundColor="@color/letterboxd_card"
+        app:cardCornerRadius="12dp"
+        app:cardElevation="2dp"
         app:layout_constraintTop_toBottomOf="@id/btnToggleFilters"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <!-- Genre Filter (Optional) -->
-        <Spinner
-            android:id="@+id/spinnerGenre"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content" />
-
-        <!-- Release Year Filter (Optional) -->
-        <Spinner
-            android:id="@+id/spinnerYear"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content" />
-
-        <!-- Rating Filter (Optional) -->
-        <SeekBar
-            android:id="@+id/seekBarRating"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:max="10" />
-    </LinearLayout>
+            android:orientation="vertical"
+            android:padding="16dp">
 
-    <!-- Search Button -->
-    <Button
-        android:id="@+id/searchButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/search"
-        app:layout_constraintTop_toBottomOf="@id/filterSection"
-        app:layout_constraintStart_toStartOf="parent" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Year"
+                android:textColor="@color/letterboxd_green"
+                android:textStyle="bold"
+                android:textSize="14sp" />
 
-    <!-- RecyclerView to display search results -->
+            <Spinner
+                android:id="@+id/spinnerYear"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/spinner_background" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Director"
+                android:textColor="@color/letterboxd_green"
+                android:textStyle="bold"
+                android:textSize="14sp"
+                android:layout_marginTop="16dp" />
+
+            <EditText
+                android:id="@+id/editTextDirector"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:hint="Filter by director"
+                android:textColorHint="@color/letterboxd_gray"
+                android:textColor="@color/white"
+                android:background="@drawable/edit_text_background"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Actor"
+                android:textColor="@color/letterboxd_green"
+                android:textStyle="bold"
+                android:textSize="14sp"
+                android:layout_marginTop="16dp" />
+
+            <EditText
+                android:id="@+id/editTextActor"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:hint="Filter by actor"
+                android:textColorHint="@color/letterboxd_gray"
+                android:textColor="@color/white"
+                android:background="@drawable/edit_text_background"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Results Grid -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintTop_toBottomOf="@id/searchButton"
+        android:layout_marginTop="12dp"
+        android:paddingBottom="80dp"
+        android:clipToPadding="false"
+        app:layout_constraintTop_toBottomOf="@id/filterSection"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toBottomOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
-
-
