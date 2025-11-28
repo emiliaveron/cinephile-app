@@ -12,25 +12,23 @@ Cinephile Project is a movie app for Android devices geared towards movie buffs 
   - Rate the movie
   - Add the movie to favorites. 
 
-![Search Example](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.07_PM_(1).jpeg)
+![alt text]("WhatsApp_Image_2025-11-28_at_9.43.07_PM_(1).jpeg")
 
+![alt text]("WhatsApp_Image_2025-11-28_at_9.43.08_PM_(1).jpeg")
 
-![Search Example 2](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.08_PM_(1).jpeg)
+![alt text]("WhatsApp_Image_2025-11-28_at_9.43.07_PM.jpeg")
 
-
-![Search Example 3](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.07_PM.jpeg)
 
 
 - **Watchlist Management:** Users can add movies to one watch list, see the movies added to said watch list, and make quizzes according to it.
 
-![Watchlist Example](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.06_PM_(1).jpeg)
-
+![alt text]("WhatsApp_Image_2025-11-28_at_9.43.06_PM_(1).jpeg")
 
 
 
 - **Favorites and Movie Rating:** Users can add movies to their Favorite page in the app, and rate all movies from 0 to 5 stars in steps of 0.5.
 
-![Favorites Example](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.08_PM.jpeg)
+![alt text]("WhatsApp_Image_2025-11-28_at_9.43.08_PM.jpeg")
 
 
 
@@ -44,7 +42,8 @@ Cinephile Project is a movie app for Android devices geared towards movie buffs 
 ## 2. Technical Architecture & Implementation Choices
 
 ### Architecture Diagram
-![Architecture Diagram](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.25.04_PM.jpeg)
+![alt text]("WhatsApp_Image_2025-11-28_at_9.25.04_PM.jpeg")
+
 
 
 
@@ -130,7 +129,8 @@ Local Operations:
 
 ### IV. Recommendation Algorithm (TF-IDF + Hybrid Similarity Model)
 
-![Recommendation Diagram](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.05_PM.jpeg)
+![alt text]("WhatsApp_Image_2025-11-28_at_9.43.05_PM.jpeg")
+
 
 
 
@@ -197,10 +197,11 @@ The final top-N list:
 
 ### V. Quiz Logic and Coroutines
 
-![Quiz Example](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.06_PM.jpeg)
+![alt text]("WhatsApp_Image_2025-11-28_at_9.43.06_PM.jpeg")
 
 
-![Quiz Example 2](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.05_PM_(1).jpeg)
+![alt text]("WhatsApp_Image_2025-11-28_at_9.43.05_PM_(1).jpeg")
+
 
 
 
@@ -230,7 +231,7 @@ The final top-N list:
 
 Mostly, Emiliya was committing versions, as Lala had difficulties with connecting her Android Studio to Gitlab Unistra. However, Lala also committed, despite the commit history.
 
-![Commit History](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.45.56_PM.jpeg)
+![alt text]("WhatsApp_Image_2025-11-28_at_9.45.56_PM.jpeg")
 
 
 ---
@@ -253,7 +254,7 @@ Mostly, Emiliya was committing versions, as Lala had difficulties with connectin
 
 * **Contribution Estimate:** 40%
 
-## 5. Video demonstration
-[Video Demo](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Video_2025-11-28_at_9.13.46_PM.mp4)
+<video controls src="WhatsApp_Video_2025-11-28_at_9.13.46_PM.mp4" title="Title"></video>
+
 
 
