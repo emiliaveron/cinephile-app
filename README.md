@@ -12,21 +12,25 @@ Cinephile Project is a movie app for Android devices geared towards movie buffs 
   - Rate the movie
   - Add the movie to favorites. 
 
-![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.07%20PM%20(1).jpeg)
+![Search Example](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.07_PM_(1).jpeg)
 
-![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.08%20PM%20(1).jpeg)
 
-![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.07%20PM.jpeg)
+![Search Example 2](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.08_PM_(1).jpeg)
+
+
+![Search Example 3](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.07_PM.jpeg)
+
 
 - **Watchlist Management:** Users can add movies to one watch list, see the movies added to said watch list, and make quizzes according to it.
 
-![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.06%20PM%20(1).jpeg)
+![Watchlist Example](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.06_PM_(1).jpeg)
+
 
 
 
 - **Favorites and Movie Rating:** Users can add movies to their Favorite page in the app, and rate all movies from 0 to 5 stars in steps of 0.5.
 
-![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.08%20PM.jpeg)
+![Favorites Example](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.08_PM.jpeg)
 
 
 
@@ -40,7 +44,8 @@ Cinephile Project is a movie app for Android devices geared towards movie buffs 
 ## 2. Technical Architecture & Implementation Choices
 
 ### Architecture Diagram
-![*Rough Diagram of our Project*](WhatsApp%20Image%202025-11-28%20at%209.25.04%20PM.jpeg)
+![Architecture Diagram](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.25.04_PM.jpeg)
+
 
 
 This is the rough diagram of our project. There are multiple fragments per each functionality, as well as models.
@@ -125,7 +130,8 @@ Local Operations:
 
 ### IV. Recommendation Algorithm (TF-IDF + Hybrid Similarity Model)
 
-![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.05%20PM.jpeg)
+![Recommendation Diagram](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.05_PM.jpeg)
+
 
 
 
@@ -191,9 +197,11 @@ The final top-N list:
 
 ### V. Quiz Logic and Coroutines
 
-![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.06%20PM.jpeg)
+![Quiz Example](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.06_PM.jpeg)
 
-![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.05%20PM%20(1).jpeg)
+
+![Quiz Example 2](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.43.05_PM_(1).jpeg)
+
 
 
 1. **Distractor Generation**: To create challenging Multiple Choice Questions, `QuizEngine` pulls "wrong" options (distractors) from other movies so the user does not see random strings.
@@ -222,7 +230,8 @@ The final top-N list:
 
 Mostly, Emiliya was committing versions, as Lala had difficulties with connecting her Android Studio to Gitlab Unistra. However, Lala also committed, despite the commit history.
 
-![alt text](WhatsApp%20Image%202025-11-28%20at%209.45.56%20PM.jpeg)
+![Commit History](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Image_2025-11-28_at_9.45.56_PM.jpeg)
+
 
 ---
 
@@ -245,5 +254,6 @@ Mostly, Emiliya was committing versions, as Lala had difficulties with connectin
 * **Contribution Estimate:** 40%
 
 ## 5. Video demonstration
-<video controls src="WhatsApp%20Video%202025-11-28%20at%209.13.46%20PM.mp4" title="Title"></video>
+[Video Demo](https://git.unistra.fr/yavarova/mobile-app-development-ufaz-25/-/blob/main/WhatsApp_Video_2025-11-28_at_9.13.46_PM.mp4)
+
 
