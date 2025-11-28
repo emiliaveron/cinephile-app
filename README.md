@@ -12,22 +12,22 @@ Cinephile Project is a movie app for Android devices geared towards movie buffs 
   - Rate the movie
   - Add the movie to favorites. 
 
-![alt text]("WhatsApp Image 2025-11-28 at 9.43.07 PM (1).jpeg")
+![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.07%20PM%20(1).jpeg)
 
+![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.08%20PM%20(1).jpeg)
 
-![alt text]("WhatsApp Image 2025-11-28 at 9.43.08 PM (1).jpeg")
-
-![alt text]("WhatsApp Image 2025-11-28 at 9.43.07 PM.jpeg")
-
+![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.07%20PM.jpeg)
 
 - **Watchlist Management:** Users can add movies to one watch list, see the movies added to said watch list, and make quizzes according to it.
 
-![alt text]("WhatsApp Image 2025-11-28 at 9.43.06 PM (1).jpeg")
+![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.06%20PM%20(1).jpeg)
+
 
 
 - **Favorites and Movie Rating:** Users can add movies to their Favorite page in the app, and rate all movies from 0 to 5 stars in steps of 0.5.
 
-![alt text]("WhatsApp Image 2025-11-28 at 9.43.08 PM.jpeg")
+![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.08%20PM.jpeg)
+
 
 
 - **Gamification of Quizzes:** Quizzes are generated on-device based on the content of the user's watch list. The questions mostly consist of guessing the actors starred in the movie, the movie title by its poster, the date on which the movie was released, and the director of the movie.
@@ -40,7 +40,8 @@ Cinephile Project is a movie app for Android devices geared towards movie buffs 
 ## 2. Technical Architecture & Implementation Choices
 
 ### Architecture Diagram
-![alt text]("WhatsApp Image 2025-11-28 at 9.25.04 PM.jpeg")
+![*Rough Diagram of our Project*](WhatsApp%20Image%202025-11-28%20at%209.25.04%20PM.jpeg)
+
 
 This is the rough diagram of our project. There are multiple fragments per each functionality, as well as models.
 
@@ -124,7 +125,8 @@ Local Operations:
 
 ### IV. Recommendation Algorithm (TF-IDF + Hybrid Similarity Model)
 
-![alt text]("WhatsApp Image 2025-11-28 at 9.43.05 PM.jpeg")
+![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.05%20PM.jpeg)
+
 
 
 The RecommendationEngine.kt uses a hybrid content-based model combining TF-IDF vectors, set similarity, and temporal similarity. The algorithm evaluates candidate movies by comparing them individually to each liked movie and assigning a weighted similarity score.
@@ -189,10 +191,9 @@ The final top-N list:
 
 ### V. Quiz Logic and Coroutines
 
-![alt text]("WhatsApp Image 2025-11-28 at 9.43.06 PM.jpeg")
+![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.06%20PM.jpeg)
 
-
-![alt text]("WhatsApp Image 2025-11-28 at 9.43.05 PM (1).jpeg")
+![alt text](WhatsApp%20Image%202025-11-28%20at%209.43.05%20PM%20(1).jpeg)
 
 
 1. **Distractor Generation**: To create challenging Multiple Choice Questions, `QuizEngine` pulls "wrong" options (distractors) from other movies so the user does not see random strings.
@@ -221,7 +222,7 @@ The final top-N list:
 
 Mostly, Emiliya was committing versions, as Lala had difficulties with connecting her Android Studio to Gitlab Unistra. However, Lala also committed, despite the commit history.
 
-![alt text]("WhatsApp Image 2025-11-28 at 9.45.56 PM.jpeg")
+![alt text](WhatsApp%20Image%202025-11-28%20at%209.45.56%20PM.jpeg)
 
 ---
 
@@ -244,4 +245,5 @@ Mostly, Emiliya was committing versions, as Lala had difficulties with connectin
 * **Contribution Estimate:** 40%
 
 ## 5. Video demonstration
-<video controls src="WhatsApp Video 2025-11-28 at 9.13.46 PM.mp4" title="Title"></video>
+<video controls src="WhatsApp%20Video%202025-11-28%20at%209.13.46%20PM.mp4" title="Title"></video>
+
