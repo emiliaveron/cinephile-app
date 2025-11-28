@@ -44,6 +44,9 @@ interface MovieLiteDao {
 
     @Query("SELECT * FROM MovieLite WHERE movieId IN (:ids)")
     suspend fun byIds(ids: List<Long>): List<MovieLite>
+
+    @Query("SELECT * FROM MovieLite")
+    suspend fun getAll(): List<MovieLite>
 }
 
 @Dao

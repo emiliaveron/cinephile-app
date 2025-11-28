@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="8dp"
-    app:cardCornerRadius="8dp"
+    app:cardBackgroundColor="@color/letterboxd_card"
+    app:cardCornerRadius="12dp"
     app:cardElevation="4dp">
 
     <LinearLayout
@@ -13,48 +14,60 @@
         android:orientation="horizontal"
         android:padding="12dp">
 
-        <ImageView
-            android:id="@+id/poster"
+        <!-- Poster -->
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="80dp"
             android:layout_height="120dp"
-            android:scaleType="centerCrop" />
+            app:cardCornerRadius="6dp"
+            app:cardElevation="0dp">
 
+            <ImageView
+                android:id="@+id/poster"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Content -->
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_weight="1"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:layout_marginStart="12dp">
+            android:layout_marginStart="12dp"
+            android:orientation="vertical">
 
+            <!-- Title -->
             <TextView
                 android:id="@+id/title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textStyle="bold"
                 android:textSize="16sp"
+                android:textColor="@color/white"
                 android:maxLines="2"
                 android:ellipsize="end" />
 
+            <!-- Match Score -->
             <TextView
                 android:id="@+id/matchScore"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="6dp"
                 android:text="85% match"
-                android:textColor="@android:color/holo_green_dark"
+                android:textColor="@color/letterboxd_green"
                 android:textStyle="bold"
-                android:textSize="14sp" />
+                android:textSize="15sp" />
 
+            <!-- Similar To (Main Info) -->
             <TextView
                 android:id="@+id/reason"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Similar genre: Action"
-                android:textSize="12sp"
-                android:textColor="?android:textColorSecondary"
-                android:maxLines="2"
+                android:text="Similar to: The Dark Knight"
+                android:textSize="13sp"
+                android:textColor="@color/letterboxd_light_gray"
+                android:maxLines="3"
                 android:ellipsize="end" />
         </LinearLayout>
     </LinearLayout>
-</androidx.cardview.widget.CardView>
+</com.google.android.material.card.MaterialCardView>

@@ -36,7 +36,7 @@ class QuizPlayFragment : Fragment() {
 
     private var timer: CountDownTimer? = null
     private var questionStartTime = 0L
-    private var isAnswered = false
+    private var isAnswerSubmitted = false
 
     private lateinit var questionText: TextView
     private lateinit var timerText: TextView
@@ -86,7 +86,7 @@ class QuizPlayFragment : Fragment() {
         }
 
         btnSubmit.setOnClickListener {
-            if (!isAnswered) {
+            if (!isAnswerSubmitted) {
                 submitAnswer()
             }
         }
@@ -105,12 +105,21 @@ class QuizPlayFragment : Fragment() {
             return
         }
 
-        isAnswered = false
+        isAnswerSubmitted = false
+        btnSubmit.isEnabled = true
+        btnSubmit.text = "Submit Answer"
+
+        // Update progress
         progressText.text = "Question ${index + 1}/${currentQuiz.questions.size}"
         progressBar.progress = index
+
+        // Update score
         scoreText.text = "Score: $score | Streak: $currentStreak"
+
+        // Show question
         questionText.text = question.prompt
 
+        // Show poster if available
         if (question.posterPath != null) {
             posterCard.visibility = View.VISIBLE
             posterImage.load("https://image.tmdb.org/t/p/w342${question.posterPath}")
@@ -118,21 +127,23 @@ class QuizPlayFragment : Fragment() {
             posterCard.visibility = View.GONE
         }
 
+        // Clear previous options
         optionsGroup.removeAllViews()
         feedbackText.visibility = View.GONE
-        btnSubmit.isEnabled = true
+        optionsGroup.clearCheck()
 
+        // Add options as RadioButtons
         question.options.forEach { option ->
             val radioButton = RadioButton(requireContext()).apply {
                 text = option
                 id = View.generateViewId()
                 textSize = 16f
                 setPadding(16, 16, 16, 16)
-                setTextColor(ContextCompat.getColor(requireContext(), R.color.white))
             }
             optionsGroup.addView(radioButton)
         }
 
+        // Start timer
         questionStartTime = System.currentTimeMillis()
         startTimer(currentQuiz.difficulty.timePerQuestion)
     }
@@ -145,6 +156,7 @@ class QuizPlayFragment : Fragment() {
                 val secondsLeft = (millisUntilFinished / 1000).toInt()
                 timerText.text = "$secondsLeft s"
 
+                // Change color based on time left
                 timerText.setTextColor(when {
                     secondsLeft > seconds * 0.5 -> ContextCompat.getColor(requireContext(), android.R.color.holo_green_dark)
                     secondsLeft > seconds * 0.25 -> ContextCompat.getColor(requireContext(), android.R.color.holo_orange_dark)
@@ -154,29 +166,34 @@ class QuizPlayFragment : Fragment() {
 
             override fun onFinish() {
                 timerText.text = "0 s"
-                if (!isAnswered) {
-                    // Time's up - count as incorrect and move to next
-                    handleTimeUp()
+                if (!isAnswerSubmitted) {
+                    handleTimeout()
                 }
             }
         }.start()
     }
 
-    private fun handleTimeUp() {
-        isAnswered = true
+    private fun handleTimeout() {
         timer?.cancel()
+        isAnswerSubmitted = true
+        btnSubmit.isEnabled = false
 
         val currentQuestion = currentQuestion() ?: return
+
+        // Calculate time taken (full time elapsed)
         val timeTaken = System.currentTimeMillis() - questionStartTime
         timeTakenPerQuestion.add(timeTaken)
 
-        // Count as incorrect
+        // Mark as incorrect
         currentStreak = 0
-
         feedbackText.text = "⏰ Time's up! Correct answer: ${currentQuestion.options[currentQuestion.correctIndex]}"
         feedbackText.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.holo_red_dark))
         feedbackText.visibility = View.VISIBLE
-        btnSubmit.isEnabled = false
+
+        // Disable all options
+        for (i in 0 until optionsGroup.childCount) {
+            optionsGroup.getChildAt(i).isEnabled = false
+        }
 
         // Check survival mode
         if (quiz?.mode == QuizMode.SURVIVAL) {
@@ -187,23 +204,23 @@ class QuizPlayFragment : Fragment() {
 
         // Move to next question after delay
         view?.postDelayed({
-            index++
+            index = index + 1
             render()
-        }, 1500)
+        }, 2000)
     }
 
     private fun submitAnswer() {
-        if (isAnswered) return
-
         timer?.cancel()
-        isAnswered = true
+        isAnswerSubmitted = true
+        btnSubmit.isEnabled = false
 
         val currentQuestion = currentQuestion() ?: return
         val selectedRadioButtonId = optionsGroup.checkedRadioButtonId
 
         if (selectedRadioButtonId == -1) {
             Toast.makeText(requireContext(), "Please select an answer", Toast.LENGTH_SHORT).show()
-            isAnswered = false
+            isAnswerSubmitted = false
+            btnSubmit.isEnabled = true
             startTimer(quiz?.difficulty?.timePerQuestion ?: 20)
             return
         }
@@ -211,16 +228,24 @@ class QuizPlayFragment : Fragment() {
         val selectedRadioButton = view?.findViewById<RadioButton>(selectedRadioButtonId)
         val selectedOptionIndex = optionsGroup.indexOfChild(selectedRadioButton)
 
+        // Disable all options
+        for (i in 0 until optionsGroup.childCount) {
+            optionsGroup.getChildAt(i).isEnabled = false
+        }
+
+        // Calculate time taken
         val timeTaken = System.currentTimeMillis() - questionStartTime
         timeTakenPerQuestion.add(timeTaken)
 
+        // Check if answer is correct
         val isCorrect = selectedOptionIndex == currentQuestion.correctIndex
 
         if (isCorrect) {
-            correctAnswers++
-            currentStreak++
+            correctAnswers = correctAnswers + 1
+            currentStreak = currentStreak + 1
             if (currentStreak > longestStreak) longestStreak = currentStreak
 
+            // Calculate points for this question
             val basePoints = 100
             val timeLimit = quiz?.difficulty?.timePerQuestion ?: 20
             val timeLeftMs = (timeLimit * 1000) - timeTaken
@@ -231,7 +256,7 @@ class QuizPlayFragment : Fragment() {
             val streakBonus = if (currentStreak > 1) 10 else 0
 
             val questionScore = basePoints + timeBonus + streakBonus
-            score += questionScore
+            score = score + questionScore
 
             feedbackText.text = "✓ Correct! +$questionScore points"
             feedbackText.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.holo_green_dark))
@@ -240,6 +265,7 @@ class QuizPlayFragment : Fragment() {
             feedbackText.text = "✗ Wrong! Correct answer: ${currentQuestion.options[currentQuestion.correctIndex]}"
             feedbackText.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.holo_red_dark))
 
+            // Check survival mode
             if (quiz?.mode == QuizMode.SURVIVAL) {
                 feedbackText.text = feedbackText.text.toString() + "\n\nGame Over! (Survival Mode)"
                 view?.postDelayed({ showResults() }, 2000)
@@ -248,10 +274,10 @@ class QuizPlayFragment : Fragment() {
         }
 
         feedbackText.visibility = View.VISIBLE
-        btnSubmit.isEnabled = false
 
+        // Move to next question after delay
         view?.postDelayed({
-            index++
+            index = index + 1
             render()
         }, 1500)
     }
@@ -263,6 +289,7 @@ class QuizPlayFragment : Fragment() {
         val totalQuestions = currentQuiz.questions.size
         val totalTime = timeTakenPerQuestion.sum()
 
+        // Save to history
         viewLifecycleOwner.lifecycleScope.launch {
             vm.saveQuizHistory(
                 QuizHistory(
@@ -274,6 +301,7 @@ class QuizPlayFragment : Fragment() {
             )
         }
 
+        // Show results screen
         questionText.text = "Quiz Completed!"
         posterCard.visibility = View.GONE
         optionsGroup.visibility = View.GONE
@@ -291,8 +319,9 @@ class QuizPlayFragment : Fragment() {
             append("Total Time: ${timeInSeconds}s\n\n")
             append("Tap back to return")
         }
-        feedbackText.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.white))
+        feedbackText.setTextColor(ContextCompat.getColor(requireContext(), R.color.white))
 
+        // Auto-navigate back after 5 seconds
         view?.postDelayed({
             findNavController().navigateUp()
         }, 5000)

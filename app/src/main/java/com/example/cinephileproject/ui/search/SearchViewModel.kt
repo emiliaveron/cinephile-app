@@ -41,7 +41,14 @@ class SearchViewModel(
         savedState[KEY_QUERY] = q
     }
 
-    fun search(selectedYear: Int, directorFilter: String, actorFilter: String) = viewModelScope.launch {
+    fun clearSearch() {
+        _query.value = ""
+        _results.value = emptyList()
+        savedState[KEY_QUERY] = ""
+        savedState[KEY_RESULTS] = emptyList<MovieLite>()
+    }
+
+    fun search(selectedYear: Int, genreFilter: String, directorFilter: String, actorFilter: String) = viewModelScope.launch {
         val q = (savedState[KEY_QUERY] ?: "").trim()
         if (q.isBlank()) return@launch
 
@@ -53,7 +60,9 @@ class SearchViewModel(
                 posterPath = t.posterPath,
                 releaseDate = t.releaseDate,
                 director = null,
-                genresCsv = null,
+                genresCsv = t.genreIds?.mapNotNull { genreId ->
+                    mapGenreIdToName(genreId)
+                }?.joinToString(","),
                 castCsv = null
             )
         }
@@ -83,6 +92,12 @@ class SearchViewModel(
             }
         }
 
+        if (genreFilter.isNotBlank()) {
+            filtered = filtered.filter {
+                it.genresCsv?.contains(genreFilter, ignoreCase = true) == true
+            }
+        }
+
         if (directorFilter.isNotBlank()) {
             filtered = filtered.filter {
                 it.director?.contains(directorFilter, ignoreCase = true) == true
@@ -97,6 +112,31 @@ class SearchViewModel(
 
         _results.value = filtered
         savedState[KEY_RESULTS] = filtered
+    }
+
+    private fun mapGenreIdToName(genreId: Int): String? {
+        return when(genreId) {
+            28 -> "Action"
+            12 -> "Adventure"
+            16 -> "Animation"
+            35 -> "Comedy"
+            80 -> "Crime"
+            99 -> "Documentary"
+            18 -> "Drama"
+            10751 -> "Family"
+            14 -> "Fantasy"
+            36 -> "History"
+            27 -> "Horror"
+            10402 -> "Music"
+            9648 -> "Mystery"
+            10749 -> "Romance"
+            878 -> "Science Fiction"
+            10770 -> "TV Movie"
+            53 -> "Thriller"
+            10752 -> "War"
+            37 -> "Western"
+            else -> null
+        }
     }
 
     fun addToWatchlist(movie: MovieLite) {

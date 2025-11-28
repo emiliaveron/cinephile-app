@@ -7,7 +7,11 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.cinephileproject.data.local.*
 import com.example.cinephileproject.data.remote.TmdbApi
+import com.example.cinephileproject.data.remote.TmdbCredits
+import com.example.cinephileproject.data.remote.TmdbMovieDetails
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -22,6 +26,65 @@ class Repository(
     suspend fun searchMovies(query: String) = api.search(query)
     suspend fun movieDetails(movieId: Long) = api.movieDetails(movieId)
     suspend fun credits(movieId: Long) = api.credits(movieId)
+
+    suspend fun getAllLocalMovies(): List<MovieLite> = withContext(Dispatchers.IO) {
+        db.movieLiteDao().getAll()
+    }
+
+    suspend fun getRemoteCandidateMovies(): List<MovieLite> = withContext(Dispatchers.IO) {
+        try {
+            // 1. Fetch a list of popular movie IDs (e.g., page 1, using popularity sort)
+            // We use an empty string for withGenres to effectively get a popular list
+            val discoveryResponse = api.discoverByGenres(
+                withGenres = "", // No genre filter, use general popularity
+                sortBy = "popularity.desc",
+                page = 1
+            )
+
+            val initialCandidates = discoveryResponse.results
+
+            // 2. Fetch full details (details + credits) for all initial candidates concurrently
+            val fullDetailsAndCredits = initialCandidates.map { movie ->
+                async {
+                    try {
+                        val details = api.movieDetails(movie.id)
+                        val credits = api.credits(movie.id)
+                        Pair(details, credits)
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+            }.awaitAll().filterNotNull()
+
+            // 3. Map the rich data into the MovieLite format
+            return@withContext fullDetailsAndCredits.map { (details, credits) ->
+                mapToMovieLite(details, credits)
+            }
+        } catch (e: Exception) {
+            println("Error fetching rich remote candidates: ${e.message}")
+            return@withContext emptyList()
+        }
+    }
+
+    // Helper function to map TMDB detailed response to MovieLite
+    private fun mapToMovieLite(details: TmdbMovieDetails, credits: TmdbCredits): MovieLite {
+        val director = credits.crew.firstOrNull { it.job == "Director" }?.name
+        val castCsv = credits.cast.take(5).joinToString { it.name }
+
+        // Since TmdbMovieDetails wasn't provided, assuming we stick to basics:
+        val genresCsv = ""
+
+        // ASSUMPTION: You have the MovieLite data class defined with Long movieId
+        return MovieLite(
+            movieId = details.id,
+            title = details.title,
+            posterPath = details.posterPath,
+            releaseDate = details.releaseDate,
+            director = director,
+            genresCsv = genresCsv,
+            castCsv = castCsv
+        )
+    }
 
     // Watchlists
     fun watchlists(): Flow<List<Watchlist>> = db.watchlistDao().watchlists()

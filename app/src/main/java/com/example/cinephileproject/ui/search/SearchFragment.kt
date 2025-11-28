@@ -8,6 +8,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
+import androidx.activity.OnBackPressedCallback
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -37,10 +38,13 @@ class SearchFragment : Fragment() {
     private var input: EditText? = null
     private var btn: MaterialButton? = null
     private var btnToggleFilters: MaterialButton? = null
-    private var filterSection: View? = null  // CHANGED THIS LINE
+    private var filterSection: View? = null
     private var spinnerYear: Spinner? = null
+    private var spinnerGenre: Spinner? = null
     private var editTextDirector: EditText? = null
     private var editTextActor: EditText? = null
+
+    private var backPressCallback: OnBackPressedCallback? = null
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -53,10 +57,13 @@ class SearchFragment : Fragment() {
         btnToggleFilters = view.findViewById(R.id.btnToggleFilters)
         filterSection = view.findViewById(R.id.filterSection)
         spinnerYear = view.findViewById(R.id.spinnerYear)
+        spinnerGenre = view.findViewById(R.id.spinnerGenre)
         editTextDirector = view.findViewById(R.id.editTextDirector)
         editTextActor = view.findViewById(R.id.editTextActor)
 
         setupYearSpinner()
+        setupGenreSpinner()
+        setupBackPressHandler()
 
         searchAdapter = SearchMovieAdapter(
             onClick = { movie ->
@@ -103,9 +110,10 @@ class SearchFragment : Fragment() {
 
         btn?.setOnClickListener {
             val year = spinnerYear?.selectedItem?.toString()?.toIntOrNull() ?: 0
+            val genre = spinnerGenre?.selectedItem?.toString()?.takeIf { it != "All Genres" } ?: ""
             val director = editTextDirector?.text?.toString()?.trim() ?: ""
             val actor = editTextActor?.text?.toString()?.trim() ?: ""
-            vm.search(year, director, actor)
+            vm.search(year, genre, director, actor)
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -119,6 +127,29 @@ class SearchFragment : Fragment() {
         }
     }
 
+    private fun setupBackPressHandler() {
+        backPressCallback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                // Check if input field has focus or has text
+                if (input?.hasFocus() == true || !input?.text.isNullOrEmpty()) {
+                    // Clear search and reset
+                    input?.setText("")
+                    input?.clearFocus()
+                    vm.clearSearch()
+
+                    // Hide keyboard
+                    val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                    imm.hideSoftInputFromWindow(input?.windowToken, 0)
+                } else {
+                    // Let the system handle back press (exit app or go to previous fragment)
+                    isEnabled = false
+                    requireActivity().onBackPressed()
+                }
+            }
+        }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backPressCallback!!)
+    }
+
     private fun setupYearSpinner() {
         val currentYear = 2024
         val years = listOf("All") + (currentYear downTo 1900).map { it.toString() }
@@ -129,6 +160,35 @@ class SearchFragment : Fragment() {
         )
     }
 
+    private fun setupGenreSpinner() {
+        val genres = listOf(
+            "All Genres",
+            "Action",
+            "Adventure",
+            "Animation",
+            "Comedy",
+            "Crime",
+            "Documentary",
+            "Drama",
+            "Family",
+            "Fantasy",
+            "History",
+            "Horror",
+            "Music",
+            "Mystery",
+            "Romance",
+            "Science Fiction",
+            "Thriller",
+            "War",
+            "Western"
+        )
+        spinnerGenre?.adapter = ArrayAdapter(
+            requireContext(),
+            android.R.layout.simple_spinner_dropdown_item,
+            genres
+        )
+    }
+
     override fun onPause() {
         super.onPause()
         vm.rvLayoutState = recyclerView.layoutManager?.onSaveInstanceState()
@@ -136,11 +196,13 @@ class SearchFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        backPressCallback?.remove()
         input = null
         btn = null
         btnToggleFilters = null
         filterSection = null
         spinnerYear = null
+        spinnerGenre = null
         editTextDirector = null
         editTextActor = null
     }
